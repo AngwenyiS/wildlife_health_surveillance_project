@@ -17,6 +17,28 @@ Wildlife Health Watch (WHW) is a ranger-based programme in which trained rangers
 | Wildlife veterinary capacity layer | To be compiled | Spatial points | Built from KWS, county veterinary offices, the veterinary board register and conservancy sources; "wildlife-capable" will be defined in `docs/data_dictionary.md`. |
 | Gridded Livestock of the World (FAO) | Optional | Raster | About 10 km resolution, probably too coarse for interface zones; may be used for county-level context only. |
 
+## Data sources
+
+### Wildlife Health Watch (WHW) ranger reports (final dataset used so far)
+- **Variables used and units:**
+  - Report date and time (date-time, GMT)
+  - Report type (text; the conservancy name comes before the hyphen, followed by the form type)
+  - Species (text)
+  - Syndrome questions (categorical: yes / no / unsure, one column per sign, such as limping or coughing)
+  - Body condition score (ordinal, labelled for example "1: Poor", "2: Fair", "3: Good")
+  - Latitude and longitude (decimal degrees; not shared publicly)
+
+### Issues found in the data
+- Test reports were mixed in with real ones and were removed.
+- Two questions (stool, ticks/fleas) were renamed between form versions, so each was split across two columns and had to be merged.
+- Species names are inconsistent (English and Swahili names combined, different orderings, such as "Zebra - Grevy's" and "Grevy's Zebra / Punda Milia Mkubwa").
+- Body condition labels are inconsistent (for example "2: Fair" and "2:Fair").
+- Blank syndrome answers are often by design, because the form only asks questions relevant to the animal. About half of the reports in the test export had no syndrome answers at all and were excluded.
+- At least one report has coordinates near 0,0, probably a GPS error. This will be handled in the spatial step.
+
+### How the datasets will be combined
+WHW reports will be counted by conservancy and month. Rainfall and vegetation anomalies will be extracted for the same conservancy areas and months, and vet distance will be added as a conservancy-level variable. The join keys are conservancy and month.
+
 ## Repository structure
 
 ```
@@ -43,15 +65,10 @@ Wildlife Health Watch (WHW) is a ranger-based programme in which trained rangers
 1. Install R and the `tidyverse` package (`install.packages("tidyverse")`).
 2. Open the project folder in R or RStudio so the working directory is the repository root.
 3. Place the raw Wildlife Health Watch (WHW) export in the `raw_data/` folder as `whw_raw_live.csv`. 
-4. Run `[1_data_clean.R]`.
-
-## What the cleaning script does
-
-The script reads the raw WHW report export and removes reports where the **Species** field is blank. I removed reports with a blank Species field because, in the data I examined, almost all of them also lacked syndrome answers and the number of animals affected. They appear to be incomplete entries, not observations of sick animals, so they contain no information about syndromes.
-
-The script prints the number of reports before and after cleaning so the effect of the filter is visible. In the current data, 17 of 28 reports were removed.
-
-No other changes are made to the data at this stage. Known issues still to be handled in later steps include inconsistent species names (for example, the same species recorded under more than one spelling).
+4. Run the scripts in this order:
+   1. `scripts/01_clean_whw_reports.R`: creates `clean_data/whw_clean_live.csv` and a cleaning log.
+   2. `scripts/02_explore_reports.R`: creates the figures and tables in `results/`.
+5. Each script prints its progress. The cleaning log shows how many reports each step removed.
 
 ## Data privacy
 
